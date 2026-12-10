@@ -12,14 +12,15 @@ on:
 permissions:
   contents: write
 
+env:
+  CHANNEL: prod
+
 jobs:
   build-android:
     name: Android APK (The Last VPN)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: recursive
 
       - name: Apply The Last VPN Liquid Glass Rebrand
         run: python3 scripts/apply_thelastvpn_rebrand.py
@@ -34,14 +35,13 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: Fetch dependencies & Hiddify Android core libs
-        run: |
-          flutter pub get
-          if [ -f Makefile ]; then make android-libs || make get-android-libs || true; fi
+      - name: Prepare Flutter, codegen & prebuilt Android core
+        run: make android-prepare
 
       - name: Build Release APK
         run: |
-          flutter build apk --release --split-per-abi || flutter build apk --release
+          flutter build apk --release --split-per-abi --target lib/main_prod.dart --dart-define sentry_dsn= || \
+          flutter build apk --release --target lib/main_prod.dart --dart-define sentry_dsn=
 
       - name: Upload Android APK Artifact
         uses: actions/upload-artifact@v4
@@ -54,8 +54,6 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: recursive
 
       - name: Apply The Last VPN Liquid Glass Rebrand
         run: python scripts/apply_thelastvpn_rebrand.py
@@ -65,19 +63,20 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: Fetch dependencies & Hiddify Windows core libs
+      - name: Install make
+        run: choco install make -y
+
+      - name: Prepare Flutter, codegen & prebuilt Windows core
         shell: bash
-        run: |
-          flutter pub get
-          if [ -f Makefile ]; then make windows-libs || make get-windows-libs || true; fi
+        run: IS_GITHUB_ACTIONS=1 make windows-prepare
 
       - name: Build Windows Release
-        run: flutter build windows --release
+        run: flutter build windows --release --target lib/main_prod.dart --dart-define sentry_dsn=
 
       - name: Package Windows Portable ZIP
         shell: pwsh
         run: |
-          Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "TheLastVPN-Windows-x64.zip" -Force
+          Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "[invalid URL]" -Force
 
       - name: Upload Windows Artifact
         uses: actions/upload-artifact@v4
