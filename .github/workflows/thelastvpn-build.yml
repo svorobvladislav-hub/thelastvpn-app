@@ -12,9 +12,6 @@ on:
 permissions:
   contents: write
 
-env:
-  CHANNEL: prod
-
 jobs:
   build-android:
     name: Android APK (The Last VPN)
@@ -27,16 +24,23 @@ jobs:
 
       - uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
-          java-version: '17'
+          distribution: 'zulu'
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.50.2'
           channel: 'stable'
           cache: true
 
       - name: Prepare Flutter, codegen & prebuilt Android core
-        run: make android-prepare
+        env:
+          CHANNEL: prod
+        run: make android-apk-prepare
 
       - name: Build Release APK
         run: |
@@ -60,6 +64,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.50.2'
           channel: 'stable'
           cache: true
 
@@ -68,18 +73,16 @@ jobs:
 
       - name: Prepare Flutter, codegen & prebuilt Windows core
         shell: bash
-        run: IS_GITHUB_ACTIONS=1 make windows-prepare
+        env:
+          CHANNEL: prod
+          IS_GITHUB_ACTIONS: 1
+        run: make windows-prepare
 
       - name: Build Windows Release
         run: flutter build windows --release --target lib/main_prod.dart --dart-define sentry_dsn=
-
-      - name: Package Windows Portable ZIP
-        shell: pwsh
-        run: |
-          Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "[invalid URL]" -Force
 
       - name: Upload Windows Artifact
         uses: actions/upload-artifact@v4
         with:
           name: TheLastVPN-Windows-x64
-          path: TheLastVPN-Windows-x64.zip
+          path: build/windows/x64/runner/Release/
