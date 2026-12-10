@@ -1,0 +1,86 @@
+name: Build The Last VPN (Android + Windows)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'scripts/apply_thelastvpn_rebrand.py'
+      - 'lib/features/thelastvpn/**'
+      - 'assets/thelastvpn/**'
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    name: Android APK (The Last VPN)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Apply The Last VPN Liquid Glass Rebrand
+        run: python3 scripts/apply_thelastvpn_rebrand.py
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Fetch dependencies & Hiddify Android core libs
+        run: |
+          flutter pub get
+          if [ -f Makefile ]; then make android-libs || make get-android-libs || true; fi
+
+      - name: Build Release APK
+        run: |
+          flutter build apk --release --split-per-abi || flutter build apk --release
+
+      - name: Upload Android APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TheLastVPN-Android-APK
+          path: build/app/outputs/flutter-apk/*.apk
+
+  build-windows:
+    name: Windows x64 (The Last VPN)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Apply The Last VPN Liquid Glass Rebrand
+        run: python scripts/apply_thelastvpn_rebrand.py
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Fetch dependencies & Hiddify Windows core libs
+        shell: bash
+        run: |
+          flutter pub get
+          if [ -f Makefile ]; then make windows-libs || make get-windows-libs || true; fi
+
+      - name: Build Windows Release
+        run: flutter build windows --release
+
+      - name: Package Windows Portable ZIP
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "TheLastVPN-Windows-x64.zip" -Force
+
+      - name: Upload Windows Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TheLastVPN-Windows-x64
+          path: TheLastVPN-Windows-x64.zip
