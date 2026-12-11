@@ -1703,7 +1703,7 @@ class _TheLastVpnShellState extends ConsumerState<TheLastVpnShell> with TickerPr
                       alignment: Alignment.centerLeft,
                       widthFactor: _isUnlimited(subInfo.total)
                           ? 1.0
-                          : subInfo.remainingBWratio.clamp(0.05, 1.0),
+                          : subInfo.remainingBWratio.clamp(0.05, 1.0).toDouble(),
                       child: Container(
                         decoration: const BoxDecoration(
                           gradient: LinearGradient(colors: [_C.emerald, _C.lime]),
@@ -2116,7 +2116,7 @@ class _TheLastVpnShellState extends ConsumerState<TheLastVpnShell> with TickerPr
                     CustomPaint(
                       size: const Size(196, 142),
                       painter: _SpeedGaugePainter(
-                        ratio: (_speedMbps / 150.0).clamp(0.0, 1.0),
+                        ratio: (_speedMbps / 150.0).clamp(0.0, 1.0).toDouble(),
                         progress: _speedProgress,
                         testing: _speedTesting,
                       ),
@@ -2336,7 +2336,7 @@ class _TheLastVpnShellState extends ConsumerState<TheLastVpnShell> with TickerPr
                           ClipRRect(
                             borderRadius: BorderRadius.circular(99),
                             child: LinearProgressIndicator(
-                              value: (p.speedPct / 100.0).clamp(0.05, 1.0),
+                              value: (p.speedPct / 100.0).clamp(0.05, 1.0).toDouble(),
                               minHeight: 5,
                               backgroundColor: const Color(0x18FFFFFF),
                               valueColor: AlwaysStoppedAnimation<Color>(
@@ -3210,7 +3210,7 @@ class _LiveSpeedSparkline extends CustomPainter {
     final pts = <Offset>[];
     final dx = size.width / (samples.length - 1);
     for (int i = 0; i < samples.length; i++) {
-      final norm = (samples[i] / maxVal).clamp(0.0, 1.0);
+      final norm = (samples[i] / maxVal).clamp(0.0, 1.0).toDouble();
       final y = size.height - 4 - norm * (size.height - 8);
       pts.add(Offset(i * dx, y));
     }
@@ -3581,13 +3581,35 @@ class _SwitchRow extends StatelessWidget {
               ],
             ),
           ),
-          Switch(
-            value: value,
-            onChanged: onChanged,
-            activeColor: _C.bg,
-            activeTrackColor: _C.lime,
-            inactiveThumbColor: _C.muted,
-            inactiveTrackColor: const Color(0x22FFFFFF),
+          GestureDetector(
+            onTap: () => onChanged(!value),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              width: 48,
+              height: 28,
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(99),
+                color: value ? _C.lime : const Color(0x24FFFFFF),
+                border: Border.all(
+                  color: value ? _C.lime : _C.hairline,
+                ),
+              ),
+              child: AnimatedAlign(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOutCubic,
+                alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+                child: Container(
+                  width: 20,
+                  height: 20,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: value ? _C.bg : _C.text,
+                  ),
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -3712,7 +3734,7 @@ class _LiquidGlassDockState extends State<_LiquidGlassDock> with SingleTickerPro
             builder: (context, constraints) {
               final count = widget.labels.length;
               final slotW = constraints.maxWidth / count;
-              final pillLeft = (_pos.clamp(0.0, (count - 1).toDouble())) * slotW;
+              final pillLeft = _pos.clamp(0.0, (count - 1).toDouble()).toDouble() * slotW;
               return Stack(
                 children: [
                   Positioned(
