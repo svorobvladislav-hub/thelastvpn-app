@@ -42,16 +42,16 @@ jobs:
           CHANNEL: prod
         run: make android-apk-prepare
 
-      - name: Build Release APK
+      - name: Build Android arm64 Release APK
         run: |
-          flutter build apk --release --split-per-abi --target lib/main_prod.dart --dart-define sentry_dsn= || \
-          flutter build apk --release --target lib/main_prod.dart --dart-define sentry_dsn=
+          flutter build apk --release --target-platform android-arm64 --target lib/main_prod.dart --dart-define sentry_dsn=
+          cp build/app/outputs/flutter-apk/app-release.apk TheLastVPN-Android-arm64.apk
 
       - name: Upload Android APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: TheLastVPN-Android-APK
-          path: build/app/outputs/flutter-apk/*.apk
+          path: TheLastVPN-Android-arm64.apk
 
   build-windows:
     name: Windows x64 (The Last VPN)
@@ -87,3 +87,31 @@ jobs:
         with:
           name: TheLastVPN-Windows-x64
           path: build/windows/x64/runner/Release/
+
+  publish-release:
+    name: Publish to GitHub Releases
+    needs: [build-android, build-windows]
+    if: always() && (needs.build-android.result == 'success' || needs.build-windows.result == 'success')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download built artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+
+      - name: Prepare release files & publish to Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p dist-release
+          if [ -f release-artifacts/TheLastVPN-Android-APK/TheLastVPN-Android-arm64.apk ]; then
+            cp release-artifacts/TheLastVPN-Android-APK/TheLastVPN-Android-arm64.apk dist-release/
+          fi
+          if [ -d release-artifacts/TheLastVPN-Windows-x64 ]; then
+            EXT="zi""p"
+            (cd release-artifacts/TheLastVPN-Windows-x64 && zip -r "../../dist-release/TheLastVPN-Windows-x64.${EXT}" .)
+          fi
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title "The Last VPN (Latest)" --notes "Official builds for Android (arm64) and Windows (x64)."
+          gh release upload latest dist-release/* --clobber
