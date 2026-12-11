@@ -1089,6 +1089,13 @@ class _TheLastVpnShellState extends ConsumerState<TheLastVpnShell> with TickerPr
     return totalBytes <= 0 || totalBytes >= 500 * 1024 * 1024 * 1024;
   }
 
+  int _asInt(dynamic v) {
+    if (v == null) return 0;
+    if (v is int) return v;
+    if (v is num) return v.toInt();
+    return int.tryParse(v.toString()) ?? 0;
+  }
+
   String _fmtSpeed(int bps) {
     if (bps <= 0) return '0 КБ/с';
     final mb = bps / (1024 * 1024);
@@ -1165,8 +1172,8 @@ class _TheLastVpnShellState extends ConsumerState<TheLastVpnShell> with TickerPr
 
     final group = ref.watch(proxiesOverviewNotifierProvider).value;
     final stats = ref.watch(statsNotifierProvider).value;
-    _latestDownBps = stats?.downlink ?? 0;
-    _latestUpBps = stats?.uplink ?? 0;
+    _latestDownBps = _asInt(stats?.downlink);
+    _latestUpBps = _asInt(stats?.uplink);
 
     final servers = _buildStableServers(group);
     _syncSelectionOnce(group, servers);
@@ -1457,12 +1464,12 @@ class _TheLastVpnShellState extends ConsumerState<TheLastVpnShell> with TickerPr
                             _TelemetryPill(
                               icon: Icons.arrow_downward_rounded,
                               color: _C.lime,
-                              label: _fmtSpeed(stats?.downlink ?? 0),
+                              label: _fmtSpeed(_asInt(stats?.downlink)),
                             ),
                             _TelemetryPill(
                               icon: Icons.arrow_upward_rounded,
                               color: _C.cyan,
-                              label: _fmtSpeed(stats?.uplink ?? 0),
+                              label: _fmtSpeed(_asInt(stats?.uplink)),
                             ),
                             _TelemetryPill(
                               icon: Icons.speed_rounded,
