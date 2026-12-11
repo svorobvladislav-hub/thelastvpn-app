@@ -5,7 +5,7 @@ on:
   push:
     branches: [ main ]
     paths:
-      - 'scripts/apply_thelastvpn_rebrand.py'
+      - 'scripts/**'
       - 'lib/features/thelastvpn/**'
       - 'assets/thelastvpn/**'
 
@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Apply The Last VPN Liquid Glass Rebrand
-        run: python3 scripts/apply_thelastvpn_[invalid URL]
+        run: python3 scripts/apply_thelastvpn_rebrand*
 
       - uses: actions/setup-java@v4
         with:
@@ -60,7 +60,8 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Apply The Last VPN Liquid Glass Rebrand
-        run: python scripts/apply_thelastvpn_rebrand.py
+        shell: bash
+        run: python scripts/apply_thelastvpn_rebrand*
 
       - name: Install unzip and make
         run: choco install unzip make -y
