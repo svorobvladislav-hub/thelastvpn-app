@@ -26,7 +26,6 @@ import 'package:hiddify/features/connection/model/connection_status.dart';
 import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
 import 'package:hiddify/features/profile/model/profile_entity.dart';
 import 'package:hiddify/features/profile/notifier/active_profile_notifier.dart';
-import 'package:hiddify/features/profile/notifier/profile_notifier.dart';
 import 'package:hiddify/features/proxy/overview/proxies_overview_notifier.dart';
 import 'package:hiddify/features/stats/notifier/stats_notifier.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -390,7 +389,7 @@ class _TheLastVpnShellState extends ConsumerState<TheLastVpnShell> {
                       visualDensity: VisualDensity.compact,
                       icon: const Icon(Icons.refresh_rounded, size: 19, color: _C.muted),
                       onPressed: () {
-                        REF_READ(updateProfileProvider(remote.id).notifier).updateProfile(remote);
+                        REF_READ(connectionNotifierProvider.notifier).reconnect(remote);
                         _toast('Обновляю подписку...');
                       },
                     ),
