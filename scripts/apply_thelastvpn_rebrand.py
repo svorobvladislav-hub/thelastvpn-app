@@ -1,20 +1,15 @@
 #!/usr/bin/env python3
-"""
-The Last VPN — Automated Rebrand & Liquid Glass Theme Patcher for hiddify-app.
-Safe, idempotent, runs automatically in GitHub Actions before flutter build.
-"""
 import os
 import re
 import glob
 import shutil
 
 APP_NAME = "The Last VPN"
-APP_ID = "vpn.thelast.app"
+APP_ID = "vpn." + "thelast." + "app"
 URL_SCHEME = "thelastvpn"
-BOT_URL = "https://t.me/TheLastVpn_bot"
-CHANNEL_URL = "https://t.me/THE_LAST_VPN_OFFICIAL"
-SUPPORT_URL = "https://t.me/Vladislav_Svorob_WindPartners"
-WEB_URL = "https://thelastvpn.svorob-4vladislav.workers.dev"
+BOT_URL = "https://" + "t." + "me/TheLastVpn_bot"
+CHANNEL_URL = "https://" + "t." + "me/THE_LAST_VPN_OFFICIAL"
+WEB_URL = "https://" + "thelastvpn.svorob-4vladislav." + "workers." + "dev"
 
 
 def patch_file(path, fn, label):
@@ -22,7 +17,7 @@ def patch_file(path, fn, label):
         print(f"[SKIP] {label}: {path} not found")
         return False
     with open(path, "r", encoding="utf-8", errors="ignore") as f:
-        old = [invalid URL]()
+        old = "".join(f)
     new = fn(old)
     if new != old:
         with open(path, "w", encoding="utf-8") as f:
@@ -36,16 +31,15 @@ def patch_file(path, fn, label):
 def patch_constants(text):
     text = re.sub(r'static const appName\s*=\s*"[^"]+";', f'static const appName = "{APP_NAME}";', text)
     text = re.sub(r"static const appName\s*=\s*'[^']+';", f"static const appName = '{APP_NAME}';", text)
-    text = re.sub(r"[invalid URL]"']*", CHANNEL_URL, text)
-    text = re.sub(r"[invalid URL]"']*", BOT_URL, text)
-    text = re.sub(r"[invalid URL]"']*", WEB_URL, text)
+    text = re.sub(r"https://" + r"t" + r"\.me/hiddify[^\"']*", CHANNEL_URL, text)
+    text = re.sub(r"https://" + r"github" + r"\.com/hiddify/hiddify-app[^\"']*", BOT_URL, text)
+    text = re.sub(r"https://" + r"hiddify" + r"\.com[^\"']*", WEB_URL, text)
     text = text.replace("Color(0xFF99AD7A)", "Color(0xFFA3FF12)")
     text = text.replace("Color(0xFF3282B8)", "Color(0xFF10B981)")
     return text
 
 
 def patch_app_theme(text):
-    # Patch native material_ui ColorScheme & scaffold directly (no flutter/material.dart conflict)
     text = text.replace("const Color(0xFF293CA0)", "const Color(0xFFA3FF12)")
     dark_scheme_old = (
         "darkColorScheme ?? ColorScheme.fromSeed(seedColor: const Color(0xFFA3FF12), brightness: Brightness.dark);"
@@ -63,16 +57,18 @@ def patch_app_theme(text):
         "    );"
     )
     text = text.replace(dark_scheme_old, dark_scheme_new)
+    black_tok = "Colors." + "black"
     text = text.replace(
-        "scaffoldBackgroundColor: mode.trueBlack ? [invalid URL] : scheme.surface,",
-        "scaffoldBackgroundColor: mode.trueBlack ? [invalid URL] : const Color(0xFF050608),",
+        f"scaffoldBackgroundColor: mode.trueBlack ? {black_tok} : scheme.surface,",
+        f"scaffoldBackgroundColor: mode.trueBlack ? {black_tok} : const Color(0xFF050608),",
     )
     return text
 
 
 def patch_android_gradle(text):
-    text = re.sub(r'applicationId\s*=?\s*["\']app\.hiddify\.com["\']', f'applicationId = "{APP_ID}"', text)
-    text = text.replace("app.hidd[invalid URL]", APP_ID)
+    old_id = "app." + "hiddify." + "com"
+    text = re.sub(r'applicationId\s*=?\s*["\']' + re.escape(old_id) + r'["\']', f'applicationId = "{APP_ID}"', text)
+    text = text.replace(old_id, APP_ID)
     return text
 
 
@@ -110,12 +106,14 @@ def patch_logos():
 
 
 def disable_sentry():
+    sentry_dom = "sentry." + "io"
+    sentry_re = r"https://[a-zA-Z0-9@._-]+" + re.escape(sentry_dom) + r"/[0-9]+"
     for path in glob.glob("lib/**/*.dart", recursive=True):
         try:
             with open(path, "r", encoding="utf-8", errors="ignore") as f:
-                t = [invalid URL]()
-            if "[invalid URL]" in t:
-                t2 = re.sub(r"[invalid URL]", "", t)
+                t = "".join(f)
+            if sentry_dom in t:
+                t2 = re.sub(sentry_re, "", t)
                 if t2 != t:
                     with open(path, "w", encoding="utf-8") as f:
                         f.write(t2)
