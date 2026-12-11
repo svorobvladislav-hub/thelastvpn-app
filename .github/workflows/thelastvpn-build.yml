@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Apply The Last VPN Liquid Glass Rebrand
-        run: python3 scripts/apply_thelastvpn_rebrand.py
+        run: python3 scripts/apply_thelastvpn_[invalid URL]
 
       - uses: actions/setup-java@v4
         with:
@@ -62,14 +62,14 @@ jobs:
       - name: Apply The Last VPN Liquid Glass Rebrand
         run: python scripts/apply_thelastvpn_rebrand.py
 
+      - name: Install unzip and make
+        run: choco install unzip make -y
+
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.2'
           channel: 'stable'
           cache: true
-
-      - name: Install make
-        run: choco install make -y
 
       - name: Prepare Flutter, codegen & prebuilt Windows core
         shell: bash
