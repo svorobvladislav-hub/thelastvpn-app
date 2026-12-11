@@ -22,7 +22,7 @@ def patch_file(path, fn, label):
         print(f"[SKIP] {label}: {path} not found")
         return False
     with open(path, "r", encoding="utf-8", errors="ignore") as f:
-        old = f.read()
+        old = [invalid URL]()
     new = fn(old)
     if new != old:
         with open(path, "w", encoding="utf-8") as f:
@@ -36,46 +36,43 @@ def patch_file(path, fn, label):
 def patch_constants(text):
     text = re.sub(r'static const appName\s*=\s*"[^"]+";', f'static const appName = "{APP_NAME}";', text)
     text = re.sub(r"static const appName\s*=\s*'[^']+';", f"static const appName = '{APP_NAME}';", text)
-    text = re.sub(r"https://t\.me/hiddify[^\"']*", CHANNEL_URL, text)
-    text = re.sub(r"https://github\.com/hiddify/hiddify-app[^\"']*", BOT_URL, text)
-    text = re.sub(r"https://hiddify\.com[^\"']*", WEB_URL, text)
+    text = re.sub(r"[invalid URL]"']*", CHANNEL_URL, text)
+    text = re.sub(r"[invalid URL]"']*", BOT_URL, text)
+    text = re.sub(r"[invalid URL]"']*", WEB_URL, text)
     text = text.replace("Color(0xFF99AD7A)", "Color(0xFFA3FF12)")
     text = text.replace("Color(0xFF3282B8)", "Color(0xFF10B981)")
     return text
 
 
 def patch_app_theme(text):
-    import_line = "import 'package:hiddify/features/thelastvpn/liquid_glass.dart';"
-    if import_line not in text:
-        text = import_line + "\n" + text
-    if "TheLastThemeOverride.applyLiquidGlass" not in text:
-        pattern = re.compile(r'(ThemeData\s+darkTheme\s*\([^)]*\)\s*\{[\s\S]*?return\s+)(ThemeData\()', re.MULTILINE)
-        def _wrap(m):
-            return m.group(1) + "TheLastThemeOverride.applyLiquidGlass(" + m.group(2)
-        new_text, n = pattern.subn(_wrap, text, count=1)
-        if n == 1:
-            idx = new_text.find("TheLastThemeOverride.applyLiquidGlass(")
-            depth = 0
-            started = False
-            insert_pos = -1
-            for i in range(idx + len("TheLastThemeOverride.applyLiquidGlass("), len(new_text)):
-                ch = new_text[i]
-                if ch == '(':
-                    depth += 1
-                    started = True
-                elif ch == ')':
-                    depth -= 1
-                    if started and depth == 0:
-                        insert_pos = i + 1
-                        break
-            if insert_pos != -1:
-                text = new_text[:insert_pos] + ")" + new_text[insert_pos:]
+    # Patch native material_ui ColorScheme & scaffold directly (no flutter/material.dart conflict)
+    text = text.replace("const Color(0xFF293CA0)", "const Color(0xFFA3FF12)")
+    dark_scheme_old = (
+        "darkColorScheme ?? ColorScheme.fromSeed(seedColor: const Color(0xFFA3FF12), brightness: Brightness.dark);"
+    )
+    dark_scheme_new = (
+        "const ColorScheme.dark(\n"
+        "      primary: Color(0xFFA3FF12),\n"
+        "      onPrimary: Color(0xFF050608),\n"
+        "      secondary: Color(0xFF10B981),\n"
+        "      onSecondary: Color(0xFF050608),\n"
+        "      tertiary: Color(0xFF2FD4FF),\n"
+        "      surface: Color(0xFF0B0E14),\n"
+        "      onSurface: Color(0xFFF3F6FC),\n"
+        "      error: Color(0xFFFF4D6D),\n"
+        "    );"
+    )
+    text = text.replace(dark_scheme_old, dark_scheme_new)
+    text = text.replace(
+        "scaffoldBackgroundColor: mode.trueBlack ? [invalid URL] : scheme.surface,",
+        "scaffoldBackgroundColor: mode.trueBlack ? [invalid URL] : const Color(0xFF050608),",
+    )
     return text
 
 
 def patch_android_gradle(text):
     text = re.sub(r'applicationId\s*=?\s*["\']app\.hiddify\.com["\']', f'applicationId = "{APP_ID}"', text)
-    text = text.replace("app.hiddify.com", APP_ID)
+    text = text.replace("app.hidd[invalid URL]", APP_ID)
     return text
 
 
@@ -91,12 +88,16 @@ def patch_android_manifest(text):
 
 
 def patch_windows_files():
-    for path in ["windows/runner/main.cpp", "windows/runner/Runner.rc", "windows/CMakeLists.txt"]:
-        patch_file(
-            path,
-            lambda t: t.replace("Hiddify", APP_NAME).replace("hiddify.exe", "TheLastVPN.exe"),
-            f"Windows branding ({path})",
-        )
+    patch_file(
+        "windows/runner/main.cpp",
+        lambda t: t.replace('L"Hiddify"', f'L"{APP_NAME}"'),
+        "Windows window title",
+    )
+    patch_file(
+        "windows/runner/Runner.rc",
+        lambda t: t.replace('"Hiddify', f'"{APP_NAME}'),
+        "Windows Runner.rc metadata",
+    )
 
 
 def patch_logos():
@@ -112,9 +113,9 @@ def disable_sentry():
     for path in glob.glob("lib/**/*.dart", recursive=True):
         try:
             with open(path, "r", encoding="utf-8", errors="ignore") as f:
-                t = f.read()
-            if "sentry.io" in t:
-                t2 = re.sub(r"https://[a-zA-Z0-9@._-]+sentry\.io/[0-9]+", "", t)
+                t = [invalid URL]()
+            if "[invalid URL]" in t:
+                t2 = re.sub(r"[invalid URL]", "", t)
                 if t2 != t:
                     with open(path, "w", encoding="utf-8") as f:
                         f.write(t2)
